@@ -1,35 +1,33 @@
-[![Donate](https://img.shields.io/badge/Donate-QvaPay-green.svg)](https://qvapay.com/payme/ferruslogic?r_id=DevGuides&msg=Donate%20to%20Ferruslogic)
+# hxtGuides
 
+Alignment guides and snapping for the [HyperXTalk](https://github.com/emily-elizabeth/HyperXTalk) IDE.
 
-# DevGuides
-### © [FerrusLogic Team](https://ferruslogic.com)
+![Guides shown while dragging a control](images/screenshot.png)
 
-###  August 2021
+## What it does
 
-### Version 1.0.7
+While you drag objects with the pointer tool, guide lines appear where the selection lines up with another object or with the card: left, centre and right, top, middle and bottom. The first guide in each direction also shows the distance to the nearest object, or to the card edge, on each side.
 
-DevGuides extension created by FerrusLogic team to provide design guides to help LiveCode developers in the process of designing graphic interfaces in an easy and modern way
+While being moved, the selection snaps to an alignment that is within 4 pixels. Snapping is off while resizing, for objects with `lockLoc` set, and while the IDE's grid is on, because the grid already rounds positions.
 
-![screenshot_1](images/screenshot.png)
-### Installation
-**Step 1:** Download the installation stack
+Guides are also shown while you nudge the selection with the arrow keys, and while the Ctrl key is held as the mouse moves over the stack.
 
-**Step 2:** If you have an old version of the extension you must uninstall it, by clicking on the "Uninstall" button.
+The guides are temporary graphics on the card. They are removed when the drag ends and before the stack is saved.
 
-![screenshot_1](images/screenshot_1.png)
+## Installation
 
-**Step 3:** Install the extension by clicking on the "Install" button.
+1. Make a folder named `com.hyperxtalk.plugin.hxtguides.1.1.0` inside your HyperXTalk extensions folder (`Documents/HyperXTalk/Extensions`).
+2. Copy `hxtGuides.livecodescript`, `manifest.xml` and `api.lcdoc` into it.
+3. Restart HyperXTalk.
 
-![screenshot_2](images/screenshot_2.png)
+To uninstall, delete that folder and restart.
 
-**Step 4:** Restart your LiveCode and Ready
+## Origin and credit
 
-![screenshot_3](images/screenshot_3.png)
+hxtGuides is based on [DevGuides](https://github.com/DTByte-Ltd/DevGuides) 1.0.7 by DTByte-Ltd (formerly FerrusLogic), written for LiveCode in 2021. That repository is now archived and read-only, so this project continues the work independently. The guide drawing was rewritten for HyperXTalk and snapping was added; the idea, the look of the guides and the way the plugin hooks into the IDE come from the original.
 
-### Description
-Now when moving an object by a stack noticed that guide lines will appear when the position of the object matches that of another object or with the card.
+## Licence
 
-Also, if you select one or more objects and then press the Ctrl key, the guide lines for the selected objects will be displayed.
+hxtGuides is released under the GNU General Public License, version 3: see [LICENSE](LICENSE).
 
-## Contributing
-If you do make any corrections or enhancements to the DevGuides script, we ask you to please share your code back with the LiveCode community, by sending a pull request here on GitHub!
+The original DevGuides code is copyright (c) 2021 FerrusLogic and was released under the MIT licence. That notice is kept in [LICENSE-MIT](LICENSE-MIT), as the MIT licence requires.
