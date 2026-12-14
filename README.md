@@ -10,13 +10,17 @@ While you drag objects with the pointer tool, guide lines appear where the selec
 
 While being moved, the selection snaps to an alignment that is within 4 pixels. Snapping is off while resizing, for objects with `lockLoc` set, and while the IDE's grid is on, because the grid already rounds positions.
 
+Edge guides mark a margin of 20 pixels inside the card: an edge of the selection lines up with, and snaps to, that distance from the same edge of the card.
+
 Guides are also shown while you nudge the selection with the arrow keys, and while the Ctrl key is held as the mouse moves over the stack.
+
+Where the IDE has a Guides item in its View menu, it turns the guides off and on.
 
 The guides are temporary graphics on the card. They are removed when the drag ends and before the stack is saved.
 
 ## Installation
 
-1. Make a folder named `com.hyperxtalk.plugin.hxtguides.1.1.0` inside your HyperXTalk extensions folder (`Documents/HyperXTalk/Extensions`).
+1. Make a folder named `com.hyperxtalk.plugin.hxtguides.1.2.0` inside your HyperXTalk extensions folder (`Documents/HyperXTalk/Extensions`).
 2. Copy `hxtGuides.hyperxtalkscript`, `manifest.xml` and `api.lcdoc` into it.
 3. Restart HyperXTalk.
 

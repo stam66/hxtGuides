@@ -2,7 +2,7 @@
   <name>com.hyperxtalk.plugin.hxtguides</name>
   <title>hxtGuides</title>
   <author>Stam Kapetanakis</author>
-  <version>1.1.0</version>
+  <version>1.2.0</version>
   <type>plugin</type>
   <license>GPLv3</license>
  </package>

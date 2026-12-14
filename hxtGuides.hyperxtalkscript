@@ -1,20 +1,37 @@
 script "com.hyperxtalk.plugin.hxtguides"
 /*
-* hxtGuides
-* version 1.1.0
-*
-* Alignment guides and snapping for the HyperXTalk IDE: while objects are dragged with
-* the pointer tool, lines show where the selection lines up with other objects or with
-* the card, and the selection snaps to nearby alignments.
-*
-* Copyright (c) 2026 Stam Kapetanakis. Licensed under the GNU General Public License v3.
-*
-* Based on DevGuides 1.0.7, copyright (c) 2021 FerrusLogic (now DTByte-Ltd), released
-* under the MIT licence: see LICENSE-MIT. The original repository,
-* https://github.com/DTByte-Ltd/DevGuides, is archived.
-*
-* The guides are a small pool of graphics that is reused while dragging and removed when
-* the drag ends and before a stack is saved.
+hxtGuides: alignment guides and snapping for the IDE.
+
+While objects are dragged with the pointer tool, lines show where the selection
+lines up with other objects or with the card, and the selection snaps to nearby
+alignments. The guides are a small pool of graphics that is reused while
+dragging and removed when the drag ends and before a stack is saved.
+
+Based on DevGuides 1.0.7 by FerrusLogic (now DTByte-Ltd), whose repository,
+https://github.com/DTByte-Ltd/DevGuides, is archived. That code was released
+under the MIT licence, which asks for this notice to be kept:
+
+   MIT License
+
+   Copyright (c) 2021 FerrusLogic
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
 */
 
 local sUpdateID      -- id of the pending hxtGuidesUpdate message
@@ -24,7 +41,6 @@ local sPoolCard      -- the long id of the card the pool was made on
 local sPoolUsed      -- how many pool graphics the current update has used
 local sDrag          -- state of the drag in progress: key, dx, dy, mode, targets
 local sIdle          -- selection and its rect, as last seen with the mouse up
-local sLastError     -- the last error caught while updating, for debugging
 
 constant kGuideLineColor = "255,0,255"
 constant kGuideLabelColor = "56,56,255"
@@ -34,6 +50,11 @@ constant kGuideLabelCardColor = "0,128,0"
 -- How close, in pixels, a dragged selection must be to an alignment to snap to it.
 -- 0 turns snapping off.
 constant kSnapDistance = 4
+
+-- The margin to keep between controls and the edges of the card. The edges of
+-- the selection line up with, and snap to, this distance from the card's edges.
+-- 0 turns the edge guides off.
+constant kEdgeMargin = 20
 
 constant kLabelWidth = 50
 constant kLabelHeight = 18
@@ -47,6 +68,9 @@ constant kReleaseCheck = 200
 
 on extensionInitialize
    if the target is not me or the long id of me is among the lines of the backScripts then pass extensionInitialize
+
+   -- the guides are an IDE feature: do nothing in a standalone
+   if not (the environment contains "development") then exit extensionInitialize
 
    insert the script of me into back
    set the _ideoverride of me to true
@@ -66,6 +90,47 @@ on extensionFinalize
    remove the script of me from back
 end extensionFinalize
 
+
+/**
+
+Title: hxtGuides
+
+Author: Stam Kapetanakis
+
+Type: plugin
+
+Version: 1.2.0
+
+Description:
+Alignment guides and snapping for the IDE.
+
+While you drag objects with the pointer tool, guide lines appear where the
+selection lines up with another object or with the card: left, centre and
+right, top, middle and bottom. The first guide in each direction also shows
+the distance to the nearest object, or to the card edge, on each side.
+
+While being moved, the selection snaps to an alignment that is within 4
+pixels. Snapping is off while resizing, for objects with lockLoc set, and
+while the grid is on, because the grid already rounds positions.
+
+Guides are also shown while you nudge the selection with the arrow keys, and
+while the Ctrl key is held as the mouse moves over the stack.
+
+Edge guides mark a margin of 20 pixels inside the card: an edge of the
+selection lines up with, and snaps to, that distance from the same edge of the
+card.
+
+Turn the guides off and on with Guides in the View menu.
+
+The guides are temporary graphics on the card. They are removed when the drag
+ends and before the stack is saved.
+
+*/
+
+# The docs parser takes the block above as the extension's description only
+# when another doc block follows it, and this extension has no public handlers
+# to document, so an empty one stands in.
+/** */
 
 on closeCard
    _removeGuides
@@ -103,7 +168,7 @@ end ideSelectedObjectChanged
 
 on rawKeyDown pKeyCode
    if pKeyCode >= 65361 and pKeyCode <= 65364 then
-      if _keyIsForUserStack() then _scheduleUpdate "nudge"
+      if _guidesAreOn() and _keyIsForUserStack() then _scheduleUpdate "nudge"
    end if
    pass rawKeyDown
 end rawKeyDown
@@ -122,7 +187,7 @@ end rawKeyUp
 
 
 on ideMouseMove pX, pY, pTarget
-   if the tool is not "pointer tool" or the selectedObjects is empty then
+   if the tool is not "pointer tool" or the selectedObjects is empty or not _guidesAreOn() then
       if sPoolCard is not empty then _removeGuides
       exit ideMouseMove
    end if
@@ -145,7 +210,8 @@ on hxtGuidesUpdate pMode
    try
       _update pMode
    catch tError
-      put tError into sLastError
+      -- kept for debugging: the cLastError of stack "com.hyperxtalk.plugin.hxtguides"
+      set the cLastError of me to tError
       try
          _removeGuides
       end try
@@ -179,11 +245,6 @@ on hxtGuidesHide
 end hxtGuidesHide
 
 
-function hxtGuidesLastError
-   return sLastError
-end hxtGuidesLastError
-
-
 private command _scheduleUpdate pMode
    if sUpdateID is not empty then cancel sUpdateID
    if sHideID is not empty then
@@ -200,6 +261,18 @@ private command _scheduleHide pDelay
    send "hxtGuidesHide" to me in pDelay milliseconds
    put the result into sHideID
 end _scheduleHide
+
+
+-- The guides are switched with View > Guides, and are on until turned off
+private function _guidesAreOn
+   local tOn
+   try
+      put revIDEGetPreference("cGuides") is not false into tOn
+   catch tOn
+      put true into tOn
+   end try
+   return tOn
+end _guidesAreOn
 
 
 -- True when an arrow key went to a stack being edited with the pointer tool
@@ -221,7 +294,7 @@ private command _update pMode
    local tCardWidth, tCardHeight
 
    put the selectedObjects into tSelected
-   if the tool is not "pointer tool" or tSelected is empty then
+   if the tool is not "pointer tool" or tSelected is empty or not _guidesAreOn() then
       _removeGuides
       exit _update
    end if
@@ -393,7 +466,8 @@ end _recordIdle
 
 /*
 Returns what the selection can be aligned with, one per line, as
-left,top,right,bottom,kind. The first line is the card. The rest are the
+left,top,right,bottom,kind. The first line is the card, the second the card
+less its edge margin. The rest are the
 visible controls beside the selection: the card's own controls and, when the
 selection is inside a group, the other controls of that group.
 */
@@ -401,6 +475,10 @@ private function _targets pCard, pSelected
    local tList, tSkip, tObject, tWord, tIDs, tID, tControl, tOwnerGroup, tPoolIDs, tIndex
 
    put "0,0," & the width of pCard & comma & the height of pCard & ",card" into tList
+   if kEdgeMargin > 0 and the width of pCard > 4 * kEdgeMargin and the height of pCard > 4 * kEdgeMargin then
+      put return & kEdgeMargin, kEdgeMargin, the width of pCard - kEdgeMargin, \
+            the height of pCard - kEdgeMargin, "margin" after tList
+   end if
 
    -- leave out the selected objects and the groups they are in
    repeat for each line tObject in pSelected
@@ -463,6 +541,18 @@ private function _snapOffset pStart, pEnd, pTargets, pStartItem, pEndItem
    put pStart, (pStart + pEnd) div 2, pEnd into tAnchors
 
    repeat for each line tTarget in pTargets
+      -- the edge margin is met only by the same edge of the selection
+      if item 5 of tTarget is "margin" then
+         repeat for each item tDelta in (item pStartItem of tTarget - pStart), (item pEndItem of tTarget - pEnd)
+            if abs(tDelta) < tBestDistance then
+               put abs(tDelta) into tBestDistance
+               put tDelta into tBest
+               if tDelta is 0 then return 0
+            end if
+         end repeat
+         next repeat
+      end if
+
       put item pStartItem of tTarget into tDelta
       put tDelta, (tDelta + item pEndItem of tTarget) div 2, item pEndItem of tTarget into tTargetAnchors
       repeat for each item tAnchor in tAnchors
@@ -492,7 +582,7 @@ targets on each side.
 private command _drawAxis pAxis, pLeft, pTop, pRight, pBottom, pTargets, pCardWidth, pCardHeight
    local tStart, tEnd, tCrossStart, tCrossEnd, tStartItem, tEndItem, tCrossStartItem, tCrossEndItem
    local tAnchors, tAnchor, tAnchorNumber, tTarget, tTargetStart, tTargetEnd, tTargetCrossStart, tTargetCrossEnd
-   local tEdge
+   local tEdge, tCardLength
    local tMatched, tWithCard, tMin, tMax, tBefore, tAfter, tPixel, tGapsDrawn, tLineColor, tLabelColor
 
    if pAxis is "x" then
@@ -504,6 +594,7 @@ private command _drawAxis pAxis, pLeft, pTop, pRight, pBottom, pTargets, pCardWi
       put 3 into tEndItem
       put 2 into tCrossStartItem
       put 4 into tCrossEndItem
+      put pCardHeight into tCardLength
    else
       put pTop into tStart
       put pBottom into tEnd
@@ -513,6 +604,7 @@ private command _drawAxis pAxis, pLeft, pTop, pRight, pBottom, pTargets, pCardWi
       put 4 into tEndItem
       put 1 into tCrossStartItem
       put 3 into tCrossEndItem
+      put pCardWidth into tCardLength
    end if
 
    put tStart, (tStart + tEnd) div 2, tEnd into tAnchors
@@ -531,6 +623,20 @@ private command _drawAxis pAxis, pLeft, pTop, pRight, pBottom, pTargets, pCardWi
       repeat for each line tTarget in pTargets
          put item tStartItem of tTarget into tTargetStart
          put item tEndItem of tTarget into tTargetEnd
+
+         -- the edge margin is met only by the same edge of the selection,
+         -- and its guide runs the length of the card
+         if item 5 of tTarget is "margin" then
+            if (tAnchorNumber is 1 and tAnchor is tTargetStart) \
+                  or (tAnchorNumber is 3 and tAnchor is tTargetEnd) then
+               put true into tMatched
+               put true into tWithCard
+               put 0 into tMin
+               put tCardLength into tMax
+            end if
+            next repeat
+         end if
+
          if tAnchor is not tTargetStart and tAnchor is not tTargetEnd \
                and tAnchor is not (tTargetStart + tTargetEnd) div 2 then next repeat
 
