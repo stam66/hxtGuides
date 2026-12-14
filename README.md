@@ -17,7 +17,7 @@ The guides are temporary graphics on the card. They are removed when the drag en
 ## Installation
 
 1. Make a folder named `com.hyperxtalk.plugin.hxtguides.1.1.0` inside your HyperXTalk extensions folder (`Documents/HyperXTalk/Extensions`).
-2. Copy `hxtGuides.livecodescript`, `manifest.xml` and `api.lcdoc` into it.
+2. Copy `hxtGuides.hyperxtalkscript`, `manifest.xml` and `api.lcdoc` into it.
 3. Restart HyperXTalk.
 
 To uninstall, delete that folder and restart.
